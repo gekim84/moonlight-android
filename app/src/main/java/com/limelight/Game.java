@@ -2512,14 +2512,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
         // For the containing background view, we must subtract the origin
         // of the StreamView to get video-relative coordinates.
-        // Use the view the pan/zoom handler actually transforms. It scales and
-        // translates the SurfaceView inside the container, not the container
-        // itself, so inverting the container's transform is a no-op and leaves
-        // zoomed touch and pen coordinates uncorrected.
-        View scaledView = streamContainer.getSurfaceView();
-        if (scaledView == null || scaledView.getWidth() == 0 || scaledView.getHeight() == 0) {
-            scaledView = streamContainer;
-        }
+        View scaledView = getScaledStreamView();
 
         if (view != streamContainer) {
             float[] normalized = getNormalizedCoordinates(scaledView, normalizedX, normalizedY);
@@ -2537,6 +2530,20 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         normalizedY /= scaledView.getHeight();
 
         return new float[] { normalizedX, normalizedY };
+    }
+
+    /**
+     * The view that the pan/zoom handler actually scales and translates. It
+     * transforms the SurfaceView inside the container, not the container itself,
+     * so coordinate math must invert this view's transform to stay correct while
+     * zoomed. Falls back to the container before the surface has been sized.
+     */
+    private View getScaledStreamView() {
+        View surfaceView = streamContainer.getSurfaceView();
+        if (surfaceView == null || surfaceView.getWidth() == 0 || surfaceView.getHeight() == 0) {
+            return streamContainer;
+        }
+        return surfaceView;
     }
 
     private float[] getNormalizedCoordinates(View streamView, float rawX, float rawY) {
@@ -3469,6 +3476,13 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             eventY = event.getY(0) - streamContainer.getY();
         }
 
+        // Undo the pan/zoom transform. Without this the hovering cursor is drawn
+        // at an offset position while zoomed, and only snaps to the right place
+        // once the pen makes contact and the pen path takes over.
+        View scaledView = getScaledStreamView();
+        eventX = (eventX - scaledView.getX()) / scaledView.getScaleX();
+        eventY = (eventY - scaledView.getY()) / scaledView.getScaleY();
+
         if (event.getPointerCount() == 1 && event.getActionIndex() == 0 &&
                 (event.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER ||
                         event.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS))
@@ -3500,10 +3514,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         // Normalize these to the view size. We can't just drop them because we won't always get an event
         // right at the boundary of the view, so dropping them would result in our cursor never really
         // reaching the sides of the screen.
-        eventX = Math.min(Math.max(eventX, 0), streamContainer.getWidth());
-        eventY = Math.min(Math.max(eventY, 0), streamContainer.getHeight());
+        eventX = Math.min(Math.max(eventX, 0), scaledView.getWidth());
+        eventY = Math.min(Math.max(eventY, 0), scaledView.getHeight());
 
-        conn.sendMousePosition((short)eventX, (short)eventY, (short) streamContainer.getWidth(), (short) streamContainer.getHeight());
+        conn.sendMousePosition((short)eventX, (short)eventY, (short) scaledView.getWidth(), (short) scaledView.getHeight());
     }
 
     @Override
