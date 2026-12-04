@@ -28,6 +28,11 @@ public class AndroidPointerIconCaptureProvider extends InputCaptureProvider {
     }
 
     @Override
+    public void hideCursorIconOnly() {
+        targetView.setPointerIcon(PointerIcon.getSystemIcon(context, PointerIcon.TYPE_NULL));
+    }
+
+    @Override
     public void showCursor() {
         super.showCursor();
         targetView.setPointerIcon(null);

@@ -33,6 +33,15 @@ public abstract class InputCaptureProvider {
         isCursorVisible = false;
     }
 
+    /**
+     * Hides the local pointer icon without requesting pointer capture.
+     *
+     * hideCursor() couples the two, and capturing the pointer stops Android
+     * classifying touchpad gestures, which disables pinch to zoom. This lets the
+     * Android arrow be hidden while those gestures keep arriving.
+     */
+    public void hideCursorIconOnly() {}
+
     public boolean eventHasRelativeMouseAxes(MotionEvent event) {
         return false;
     }

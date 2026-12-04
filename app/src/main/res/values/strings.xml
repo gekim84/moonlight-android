@@ -760,4 +760,5 @@
     <string name="summary_scroll_invert_h">Flips horizontal scroll direction.</string>
     <string name="title_pinch_invert">Pinch: invert direction</string>
     <string name="summary_pinch_invert">Flip if spreading your fingers zooms out instead of in.</string>
+    <string name="hide_android_cursor_icon">Hide Android cursor (keeps pinch zoom)</string>
 </resources>

@@ -4244,6 +4244,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
 
         options.add(new MouseModeOption(-1, getString(R.string.toggle_local_mouse_cursor)));
+        options.add(new MouseModeOption(-2, getString(R.string.hide_android_cursor_icon)));
 
         String[] labels = new String[options.size()];
         for (int i = 0; i < options.size(); i++) {
@@ -4258,6 +4259,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     MouseModeOption selected = optionArray[which];
                     if (selected.index == -1) {
                         toggleMouseLocalCursor();
+                    } else if (selected.index == -2) {
+                        // Hide the Android pointer icon without capturing the pointer,
+                        // so touchpad gesture classification (and pinch zoom) survives.
+                        inputCaptureProvider.hideCursorIconOnly();
                     } else {
                         applyMouseMode(selected.index);
                         if (prefConfig.rememberMouseMode) {
