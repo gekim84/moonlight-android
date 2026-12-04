@@ -761,4 +761,6 @@
     <string name="title_pinch_invert">Pinch: invert direction</string>
     <string name="summary_pinch_invert">Flip if spreading your fingers zooms out instead of in.</string>
     <string name="hide_android_cursor_icon">Hide Android cursor (keeps pinch zoom)</string>
+    <string name="title_checkbox_hide_local_cursor_icon">Hide Android cursor arrow</string>
+    <string name="summary_checkbox_hide_local_cursor_icon">Hides the Android pointer so it does not sit on top of the host cursor. Keeps touchpad pinch zoom working.</string>
 </resources>

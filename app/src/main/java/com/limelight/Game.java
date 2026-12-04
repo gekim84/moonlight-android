@@ -1870,7 +1870,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             // Enabling capture may hide the cursor again, so
             // we will need to show it again.
             if (cursorVisible) {
-                inputCaptureProvider.showCursor();
+                applyCursorVisibility();
             }
         }
         else {
@@ -1955,11 +1955,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                             grabbedInput = true;
                         }
                         cursorVisible = !cursorVisible;
-                        if (cursorVisible) {
-                            inputCaptureProvider.showCursor();
-                        } else {
-                            inputCaptureProvider.hideCursor();
-                        }
+                        applyCursorVisibility();
                         break;
 
                     default:
@@ -4456,9 +4452,23 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             grabbedInput = true;
         }
         cursorVisible = !cursorVisible;
+        applyCursorVisibility();
+    }
+
+    /**
+     * Applies the current cursor state, honouring the preference to hide the Android
+     * pointer icon while staying uncaptured. showCursor() releases pointer capture,
+     * which is what keeps touchpad gesture classification (and pinch) alive, so the
+     * icon is nulled afterwards rather than by hideCursor(), which would recapture.
+     */
+    private void applyCursorVisibility() {
         if (cursorVisible) {
             inputCaptureProvider.showCursor();
-        } else {
+            if (prefConfig.hideLocalCursorIcon) {
+                inputCaptureProvider.hideCursorIconOnly();
+            }
+        }
+        else {
             inputCaptureProvider.hideCursor();
         }
     }

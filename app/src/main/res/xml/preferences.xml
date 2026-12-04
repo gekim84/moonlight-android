@@ -391,6 +391,14 @@
 
         <CheckBoxPreference
             android:defaultValue="false"
+            android:dependency="checkbox_mouse_local_cursor"
+            android:key="checkbox_hide_local_cursor_icon"
+            android:summary="@string/summary_checkbox_hide_local_cursor_icon"
+            android:title="@string/title_checkbox_hide_local_cursor_icon"
+            app:iconSpaceReserved="false" />
+
+        <CheckBoxPreference
+            android:defaultValue="false"
             android:key="checkbox_multi_touch_gestures"
             android:summary="@string/summary_checkbox_multi_touch_gestures"
             android:title="@string/title_checkbox_multi_touch_gestures"
