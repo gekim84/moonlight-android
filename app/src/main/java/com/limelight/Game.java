@@ -2512,13 +2512,20 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
         // For the containing background view, we must subtract the origin
         // of the StreamView to get video-relative coordinates.
-        View scaledView = getScaledStreamView();
-
+        // Hover events arrive on streamContainer (its generic motion listener) while
+        // touch events arrive on backgroundTouchView, so only the latter need the
+        // container's own origin subtracted to become container-relative.
         if (view != streamContainer) {
-            float[] normalized = getNormalizedCoordinates(scaledView, normalizedX, normalizedY);
-            normalizedX = normalized[0];
-            normalizedY = normalized[1];
+            normalizedX -= streamContainer.getX();
+            normalizedY -= streamContainer.getY();
         }
+
+        // Undo the pan/zoom transform for BOTH paths. This previously sat inside the
+        // branch above, so hovering skipped it entirely and the cursor was drawn at
+        // an un-zoomed position while contact landed correctly.
+        View scaledView = getScaledStreamView();
+        normalizedX = (normalizedX - scaledView.getX()) / scaledView.getScaleX();
+        normalizedY = (normalizedY - scaledView.getY()) / scaledView.getScaleY();
 
         normalizedX = Math.max(normalizedX, 0.0f);
         normalizedY = Math.max(normalizedY, 0.0f);
