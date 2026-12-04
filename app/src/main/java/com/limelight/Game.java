@@ -813,9 +813,6 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         InputManager inputManager = (InputManager) getSystemService(Context.INPUT_SERVICE);
         inputManager.registerInputDeviceListener(keyboardTranslator, null);
 
-        // TEMP: confirms which build is installed while testing pinch
-        Toast.makeText(this, "Diana build 62", Toast.LENGTH_SHORT).show();
-
         // Initialize trackpad contexts
         for (int i = 0; i < trackpadContextMap.length; i++) {
             trackpadContextMap[i] = new TrackpadContext(conn, i, prefConfig);
@@ -2803,11 +2800,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 && (eventSource & InputDevice.SOURCE_TOUCHSCREEN) != InputDevice.SOURCE_TOUCHSCREEN
                 && event.getClassification() == MotionEvent.CLASSIFICATION_PINCH) {
             float pinchScale = event.getAxisValue(MotionEvent.AXIS_GESTURE_PINCH_SCALE_FACTOR);
-            if (TrackpadContext.handleGesturePinch(conn, pinchScale)) {
-                // TEMP: confirm once per session that pinch gestures reach the app at all
-                Toast.makeText(this, "Pinch gesture detected (src=" + eventSource + ")",
-                        Toast.LENGTH_LONG).show();
-            }
+            TrackpadContext.handleGesturePinch(conn, pinchScale);
             return true;
         }
 
@@ -3063,10 +3056,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                         && event.getClassification() == MotionEvent.CLASSIFICATION_PINCH) {
                     float pinchScale = event.getAxisValue(
                             MotionEvent.AXIS_GESTURE_PINCH_SCALE_FACTOR);
-                    if (TrackpadContext.handleGesturePinch(conn, pinchScale)) {
-                        // Confirm once per session that pinch gestures reach the app
-                        Toast.makeText(this, "Pinch gesture detected", Toast.LENGTH_SHORT).show();
-                    }
+                    TrackpadContext.handleGesturePinch(conn, pinchScale);
                     return true;
                 }
 
