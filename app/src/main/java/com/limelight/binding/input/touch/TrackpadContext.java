@@ -175,6 +175,22 @@ public class TrackpadContext implements TouchContext {
     // One UI 9 also rotates the scroll axes on the Samsung cover keyboard: horizontal
     // finger movement arrives on the vertical wheel axis. These are exposed as 0/1
     // sliders so the right combination can be found live rather than by rebuilding.
+    // When the trackpad reports real wheel axes, Android ALSO synthesizes a
+    // one-finger swipe for two-finger scrolls. Running both paths double-scrolls in
+    // conflicting directions and can engage the synthetic press-and-hold drag.
+    // 1 = trust the wheel events only (default), 0 = old behaviour.
+    public static volatile int tuneSuppressSynthSwipe = 1;
+    // 1 = toast a compact trace of each pointer gesture, for diagnosis.
+    public static volatile int tuneDebugTrace = 0;
+
+    public static void setSynthSwipeSuppression(int suppress) {
+        tuneSuppressSynthSwipe = suppress;
+    }
+
+    public static void setDebugTrace(int on) {
+        tuneDebugTrace = on;
+    }
+
     public static volatile int tuneScrollSwapAxes = 1;
     public static volatile int tuneScrollInvertV = 1;
     public static volatile int tuneScrollInvertH = 0;
@@ -437,6 +453,8 @@ public class TrackpadContext implements TouchContext {
         setScrollAxisTuning(prefConfig.scrollSwapAxes, prefConfig.scrollInvertV,
                 prefConfig.scrollInvertH);
         setPinchInvert(prefConfig.pinchInvert);
+        setSynthSwipeSuppression(prefConfig.suppressSynthSwipe);
+        setDebugTrace(prefConfig.debugTrace);
     }
 
     private final Runnable scrollTransitionRunnable = new Runnable() {

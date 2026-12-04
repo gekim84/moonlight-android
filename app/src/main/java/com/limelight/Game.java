@@ -2545,6 +2545,114 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
      * so coordinate math must invert this view's transform to stay correct while
      * zoomed. Falls back to the container before the surface has been sized.
      */
+    // === Wheel-axis detection ===
+    // A trackpad that reports real VSCROLL/HSCROLL axes delivers two-finger scrolls
+    // as ACTION_SCROLL. Android additionally synthesizes a one-finger swipe for the
+    // same gesture, so the legacy emulation path must not also run for that device.
+    private int wheelAxisDeviceId = Integer.MIN_VALUE;
+    private boolean wheelAxisDeviceHas = false;
+
+    private boolean deviceReportsWheelAxes(MotionEvent event) {
+        InputDevice dev = event.getDevice();
+        if (dev == null) {
+            return false;
+        }
+        if (dev.getId() != wheelAxisDeviceId) {
+            wheelAxisDeviceId = dev.getId();
+            wheelAxisDeviceHas = dev.getMotionRange(MotionEvent.AXIS_VSCROLL) != null
+                    || dev.getMotionRange(MotionEvent.AXIS_HSCROLL) != null;
+        }
+        return wheelAxisDeviceHas;
+    }
+
+    // === Gesture trace (diagnostic) ===
+    private final Handler traceHandler = new Handler(Looper.getMainLooper());
+    private final StringBuilder traceBuf = new StringBuilder();
+    private String traceLastTok = null;
+    private int traceLastCount = 0;
+
+    private final Runnable traceDump = new Runnable() {
+        @Override
+        public void run() {
+            traceFlushRepeat();
+            if (traceBuf.length() > 0) {
+                Toast.makeText(Game.this, traceBuf.toString(), Toast.LENGTH_LONG).show();
+            }
+            traceBuf.setLength(0);
+            traceLastTok = null;
+            traceLastCount = 0;
+        }
+    };
+
+    private void traceFlushRepeat() {
+        if (traceLastTok == null) {
+            return;
+        }
+        traceBuf.append(traceLastTok);
+        if (traceLastCount > 1) {
+            traceBuf.append('x').append(traceLastCount);
+        }
+        traceBuf.append(' ');
+        traceLastTok = null;
+        traceLastCount = 0;
+    }
+
+    private void traceEvent(MotionEvent event) {
+        if (TrackpadContext.tuneDebugTrace == 0) {
+            return;
+        }
+
+        String action;
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:          action = "DN"; break;
+            case MotionEvent.ACTION_UP:            action = "UP"; break;
+            case MotionEvent.ACTION_MOVE:          action = "MV"; break;
+            case MotionEvent.ACTION_CANCEL:        action = "CA"; break;
+            case MotionEvent.ACTION_POINTER_DOWN:  action = "pDN"; break;
+            case MotionEvent.ACTION_POINTER_UP:    action = "pUP"; break;
+            case MotionEvent.ACTION_HOVER_ENTER:   action = "hEN"; break;
+            case MotionEvent.ACTION_HOVER_MOVE:    action = "hMV"; break;
+            case MotionEvent.ACTION_HOVER_EXIT:    action = "hEX"; break;
+            case MotionEvent.ACTION_SCROLL:        action = "SCR"; break;
+            case MotionEvent.ACTION_BUTTON_PRESS:  action = "bPR"; break;
+            case MotionEvent.ACTION_BUTTON_RELEASE:action = "bRL"; break;
+            default: action = "a" + event.getActionMasked(); break;
+        }
+
+        int classification = 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            classification = event.getClassification();
+        }
+
+        StringBuilder tok = new StringBuilder(action);
+        tok.append('/').append(event.getSource())
+           .append('/').append(event.getPointerCount())
+           .append("t").append(event.getPointerCount() > 0 ? event.getToolType(0) : -1)
+           .append("c").append(classification)
+           .append("b").append(event.getButtonState());
+        if (event.getActionMasked() == MotionEvent.ACTION_SCROLL) {
+            tok.append(" v").append(String.format(java.util.Locale.US, "%.2f",
+                            event.getAxisValue(MotionEvent.AXIS_VSCROLL)))
+               .append("h").append(String.format(java.util.Locale.US, "%.2f",
+                            event.getAxisValue(MotionEvent.AXIS_HSCROLL)));
+        }
+
+        String s = tok.toString();
+        if (s.equals(traceLastTok)) {
+            traceLastCount++;
+        }
+        else {
+            traceFlushRepeat();
+            if (traceBuf.length() < 500) {
+                traceLastTok = s;
+                traceLastCount = 1;
+            }
+        }
+
+        traceHandler.removeCallbacks(traceDump);
+        traceHandler.postDelayed(traceDump, 700);
+    }
+
     private View getScaledStreamView() {
         View surfaceView = streamContainer.getSurfaceView();
         if (surfaceView == null || surfaceView.getWidth() == 0 || surfaceView.getHeight() == 0) {
@@ -2816,6 +2924,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 (eventSource & InputDevice.SOURCE_CLASS_POSITION) != 0 ||
                 eventSource == InputDevice.SOURCE_MOUSE_RELATIVE)
         {
+            traceEvent(event);
+
             boolean hasActionButton = Build.VERSION.SDK_INT < Build.VERSION_CODES.M || (event.getActionButton() != 0);
             // This case is for mice and non-finger touch devices
             if (
@@ -2947,7 +3057,17 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                         // Handle trackpad two finger swipes when pointer is not captured by synthesizing a trackpad movement
                         // Android emulates trackpad  two finger swipes as one finger swipe on the screen
                         int eventAction = event.getActionMasked();
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && event.getClassification() == MotionEvent.CLASSIFICATION_TWO_FINGER_SWIPE) {
+
+                        // If this pad reports real wheel axes, its two-finger scrolls
+                        // already arrive as ACTION_SCROLL below. The synthesized swipe
+                        // is the same gesture a second time: handling both scrolls twice
+                        // in conflicting directions, and its press-and-hold timer can
+                        // engage a drag mid-scroll.
+                        boolean wheelOnly = TrackpadContext.tuneSuppressSynthSwipe != 0
+                                && deviceReportsWheelAxes(event);
+
+                        if (!wheelOnly
+                                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && event.getClassification() == MotionEvent.CLASSIFICATION_TWO_FINGER_SWIPE) {
                             if (!pointerSwiping) {
                                 pointerSwiping = true;
                                 // A two-finger swipe is a scroll, never a drag: cancel any
@@ -2975,7 +3095,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                                         Math.pow(event.getY() - lastTouchDownY, 2)
                         );
 
-                        if (synthClickPending &&
+                        if (!wheelOnly && synthClickPending &&
                                 event.getEventTime() - synthTouchDownTime >= prefConfig.trackpadDragDropThreshold) {
                             if (positionDelta > 50) {
                                 pendingDrag = false;
@@ -3009,6 +3129,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                                 synthTouchDownTime = event.getEventTime();
                                 return true;
                             case MotionEvent.ACTION_HOVER_ENTER:
+                            case MotionEvent.ACTION_CANCEL:
                             case MotionEvent.ACTION_UP:
                                 if (synthClickPending) {
                                     long timeDiff = event.getEventTime() - synthTouchDownTime;
@@ -3030,13 +3151,18 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                                             conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_RIGHT);
                                         }
                                     }
-                                    if (isDragging) {
-                                        isDragging = false;
-                                        conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_LEFT);
-                                    }
-                                    pendingDrag = false;
-                                    synthClickPending = false;
                                 }
+
+                                // Release a synthetic drag whenever the gesture ends,
+                                // not only when a click was still pending. A wheel
+                                // scroll arriving mid-gesture clears synthClickPending,
+                                // which used to leave the left button stuck down.
+                                if (isDragging) {
+                                    isDragging = false;
+                                    conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_LEFT);
+                                }
+                                pendingDrag = false;
+                                synthClickPending = false;
                                 return true;
                             case MotionEvent.ACTION_BUTTON_PRESS:
                             case MotionEvent.ACTION_BUTTON_RELEASE:
@@ -3067,6 +3193,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     // if it was already engaged, so scrolling can't drag-select.
                     synthClickPending = false;
                     pendingDrag = false;
+                    pointerSwiping = false;
                     if (isDragging) {
                         isDragging = false;
                         conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_LEFT);

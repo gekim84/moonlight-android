@@ -114,10 +114,11 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 "Pinch zoom speed (0=off)", "Pinch vs scroll bias", "Pinch jitter floor",
                 "Scroll: swap axes (0/1)", "Scroll: invert vertical (0/1)",
                 "Scroll: invert horizontal (0/1)",
-                "Pinch: invert direction (0/1)"
+                "Pinch: invert direction (0/1)",
+                "Wheel-only scroll (0/1)", "Debug event toast (0/1)"
         };
-        final int[] mins = { 1, 50, 1, 50, 80, 5, 10, 20, 0, 50, 10, 0, 0, 0, 0 };
-        final int[] maxs = { 200, 400, 200, 2000, 99, 200, 100, 300, 1000, 300, 300, 1, 1, 1, 1 };
+        final int[] mins = { 1, 50, 1, 50, 80, 5, 10, 20, 0, 50, 10, 0, 0, 0, 0, 0, 0 };
+        final int[] maxs = { 200, 400, 200, 2000, 99, 200, 100, 300, 1000, 300, 300, 1, 1, 1, 1, 1, 1 };
         final int[] vals = {
                 com.limelight.binding.input.touch.TrackpadContext.tuneMinGain,
                 com.limelight.binding.input.touch.TrackpadContext.tuneMaxGain,
@@ -133,7 +134,9 @@ public class GameMenu implements Game.GameMenuCallbacks {
                 com.limelight.binding.input.touch.TrackpadContext.tuneScrollSwapAxes,
                 com.limelight.binding.input.touch.TrackpadContext.tuneScrollInvertV,
                 com.limelight.binding.input.touch.TrackpadContext.tuneScrollInvertH,
-                com.limelight.binding.input.touch.TrackpadContext.tunePinchInvert
+                com.limelight.binding.input.touch.TrackpadContext.tunePinchInvert,
+                com.limelight.binding.input.touch.TrackpadContext.tuneSuppressSynthSwipe,
+                com.limelight.binding.input.touch.TrackpadContext.tuneDebugTrace
         };
 
         int themeResId = game.getApplicationInfo().theme;
@@ -167,6 +170,8 @@ public class GameMenu implements Game.GameMenuCallbacks {
                     com.limelight.binding.input.touch.TrackpadContext.setScrollAxisTuning(
                             vals[11], vals[12], vals[13]);
                     com.limelight.binding.input.touch.TrackpadContext.setPinchInvert(vals[14]);
+                    com.limelight.binding.input.touch.TrackpadContext.setSynthSwipeSuppression(vals[15]);
+                    com.limelight.binding.input.touch.TrackpadContext.setDebugTrace(vals[16]);
                 }
 
                 @Override
@@ -203,6 +208,8 @@ public class GameMenu implements Game.GameMenuCallbacks {
                     .putInt("seekbar_scroll_invert_v", vals[12])
                     .putInt("seekbar_scroll_invert_h", vals[13])
                     .putInt("seekbar_pinch_invert", vals[14])
+                    .putInt("seekbar_suppress_synth_swipe", vals[15])
+                    .putInt("seekbar_debug_trace", vals[16])
                     .apply();
             hideMenu();
         });
