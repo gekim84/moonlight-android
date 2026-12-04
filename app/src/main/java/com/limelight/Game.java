@@ -2512,8 +2512,17 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         }
         // For the containing background view, we must subtract the origin
         // of the StreamView to get video-relative coordinates.
+        // Use the view the pan/zoom handler actually transforms. It scales and
+        // translates the SurfaceView inside the container, not the container
+        // itself, so inverting the container's transform is a no-op and leaves
+        // zoomed touch and pen coordinates uncorrected.
+        View scaledView = streamContainer.getSurfaceView();
+        if (scaledView == null || scaledView.getWidth() == 0 || scaledView.getHeight() == 0) {
+            scaledView = streamContainer;
+        }
+
         if (view != streamContainer) {
-            float[] normalized = getNormalizedCoordinates(streamContainer, normalizedX, normalizedY);
+            float[] normalized = getNormalizedCoordinates(scaledView, normalizedX, normalizedY);
             normalizedX = normalized[0];
             normalizedY = normalized[1];
         }
@@ -2521,11 +2530,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         normalizedX = Math.max(normalizedX, 0.0f);
         normalizedY = Math.max(normalizedY, 0.0f);
 
-        normalizedX = Math.min(normalizedX, streamContainer.getWidth());
-        normalizedY = Math.min(normalizedY, streamContainer.getHeight());
+        normalizedX = Math.min(normalizedX, scaledView.getWidth());
+        normalizedY = Math.min(normalizedY, scaledView.getHeight());
 
-        normalizedX /= streamContainer.getWidth();
-        normalizedY /= streamContainer.getHeight();
+        normalizedX /= scaledView.getWidth();
+        normalizedY /= scaledView.getHeight();
 
         return new float[] { normalizedX, normalizedY };
     }
