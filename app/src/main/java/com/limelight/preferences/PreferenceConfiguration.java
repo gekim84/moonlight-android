@@ -145,6 +145,7 @@ public class PreferenceConfiguration {
     private static final String SEEKBAR_SCROLL_SWAP_AXES = "seekbar_scroll_swap_axes";
     private static final String SEEKBAR_SCROLL_INVERT_V = "seekbar_scroll_invert_v";
     private static final String SEEKBAR_SCROLL_INVERT_H = "seekbar_scroll_invert_h";
+    private static final String SEEKBAR_PINCH_INVERT = "seekbar_pinch_invert";
     private static final String SEEKBAR_TRACKPAD_SENSITIVITY_Y = "seekbar_trackpad_sensitivity_y";
     private static final String CHECKBOX_TRACKPAD_DRAG_DROP_VIBRATION = "checkbox_trackpad_drag_drop_vibration";
     private static final String SEEKBAR_TRACKPAD_DRAG_DROP_THRESHOLD = "seekbar_trackpad_drag_drop_threshold";
@@ -229,6 +230,7 @@ public class PreferenceConfiguration {
     private static final int DEFAULT_SCROLL_SWAP_AXES = 1;
     private static final int DEFAULT_SCROLL_INVERT_V = 1;
     private static final int DEFAULT_SCROLL_INVERT_H = 0;
+    private static final int DEFAULT_PINCH_INVERT = 0;
     private static final int DEFAULT_TRACKPAD_SENSITIVITY_Y = 100;
     private static final boolean DEFAULT_TRACKPAD_DRAG_DROP_VIBRATION = false;
     private static final int DEFAULT_TRACKPAD_DRAG_DROP_THRESHOLD = 250;
@@ -389,6 +391,7 @@ public class PreferenceConfiguration {
     public int scrollSwapAxes;
     public int scrollInvertV;
     public int scrollInvertH;
+    public int pinchInvert;
     public int trackpadSensitivityY;
     public boolean trackpadDragDropVibration;
     public int trackpadDragDropThreshold;
@@ -1053,6 +1056,7 @@ private static int getFramePacingValue(Context context) {
         config.scrollSwapAxes = prefs.getInt(SEEKBAR_SCROLL_SWAP_AXES, DEFAULT_SCROLL_SWAP_AXES);
         config.scrollInvertV = prefs.getInt(SEEKBAR_SCROLL_INVERT_V, DEFAULT_SCROLL_INVERT_V);
         config.scrollInvertH = prefs.getInt(SEEKBAR_SCROLL_INVERT_H, DEFAULT_SCROLL_INVERT_H);
+        config.pinchInvert = prefs.getInt(SEEKBAR_PINCH_INVERT, DEFAULT_PINCH_INVERT);
         config.trackpadSensitivityY = prefs.getInt(SEEKBAR_TRACKPAD_SENSITIVITY_Y, DEFAULT_TRACKPAD_SENSITIVITY_Y);
         config.trackpadDragDropVibration = prefs.getBoolean(CHECKBOX_TRACKPAD_DRAG_DROP_VIBRATION, DEFAULT_TRACKPAD_DRAG_DROP_VIBRATION);
         config.trackpadDragDropThreshold = prefs.getInt(SEEKBAR_TRACKPAD_DRAG_DROP_THRESHOLD, DEFAULT_TRACKPAD_DRAG_DROP_THRESHOLD);

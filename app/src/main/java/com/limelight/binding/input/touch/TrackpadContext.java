@@ -148,6 +148,7 @@ public class TrackpadContext implements TouchContext {
     public static volatile int tunePinchSpeed = 300;
     public static volatile int tunePinchDominance = 120;
     public static volatile int tunePinchMinDelta = 80;
+    public static volatile int tunePinchInvert = 0;
 
     private static volatile boolean ENABLE_PINCH_ZOOM = true;
     private static volatile double PINCH_SCROLL_PER_PX = 3.0;
@@ -155,6 +156,10 @@ public class TrackpadContext implements TouchContext {
     private static volatile double PINCH_DOMINANCE = 1.2;
 
     /** Applies pinch tuning immediately to every active trackpad context. */
+    public static void setPinchInvert(int invert) {
+        tunePinchInvert = invert;
+    }
+
     public static void setPinchTuning(int speed, int dominance, int minDelta) {
         tunePinchSpeed = speed;
         tunePinchDominance = dominance;
@@ -308,10 +313,11 @@ public class TrackpadContext implements TouchContext {
             conn.sendKeyboardInput((short) 0xA2, KeyboardPacket.KEY_DOWN, (byte) 0, (byte) 0);
         }
 
-        // scaleFactor > 1 means the fingers spread, which should zoom in. Ctrl+wheel
-        // rides the same channel as vertical scroll, so it follows that inversion.
+        // scaleFactor > 1 means the fingers spread, which should zoom in. The correct
+        // sign depends on the host's own wheel direction setting, so it gets its own
+        // toggle rather than following the scroll inversion.
         double delta = (scaleFactor - 1.0) * tunePinchSpeed;
-        if (tuneScrollInvertV != 0) {
+        if (tunePinchInvert != 0) {
             delta = -delta;
         }
         gesturePinchAccum += delta;
@@ -430,6 +436,7 @@ public class TrackpadContext implements TouchContext {
         setPinchTuning(prefConfig.pinchSpeed, prefConfig.pinchDominance, prefConfig.pinchMinDelta);
         setScrollAxisTuning(prefConfig.scrollSwapAxes, prefConfig.scrollInvertV,
                 prefConfig.scrollInvertH);
+        setPinchInvert(prefConfig.pinchInvert);
     }
 
     private final Runnable scrollTransitionRunnable = new Runnable() {

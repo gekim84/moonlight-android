@@ -758,4 +758,6 @@
     <string name="summary_scroll_invert_v">Flips vertical scroll direction. Also flips pinch zoom.</string>
     <string name="title_scroll_invert_h">Scroll: invert horizontal</string>
     <string name="summary_scroll_invert_h">Flips horizontal scroll direction.</string>
+    <string name="title_pinch_invert">Pinch: invert direction</string>
+    <string name="summary_pinch_invert">Flip if spreading your fingers zooms out instead of in.</string>
 </resources>
