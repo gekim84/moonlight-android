@@ -3068,6 +3068,36 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
                         if (!wheelOnly
                                 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && event.getClassification() == MotionEvent.CLASSIFICATION_TWO_FINGER_SWIPE) {
+                            // Every event of the gesture carries this classification,
+                            // including the ones that end it and the hover crossings in
+                            // the middle of it. Feeding all of them in as movement left
+                            // the gesture permanently open and injected the pointer's
+                            // absolute position as a delta, which is the mid-scroll snap.
+                            switch (eventAction) {
+                                case MotionEvent.ACTION_HOVER_ENTER:
+                                case MotionEvent.ACTION_HOVER_EXIT:
+                                    // A boundary crossing carries a position, not a movement
+                                    return true;
+
+                                case MotionEvent.ACTION_UP:
+                                case MotionEvent.ACTION_CANCEL:
+                                case MotionEvent.ACTION_POINTER_UP:
+                                    if (pointerSwiping) {
+                                        pointerSwiping = false;
+                                        handleTouchInput(event, trackpadContextMap, false, prefConfig.trackpadSwapAxis, MotionEvent.ACTION_POINTER_UP, 1, 2);
+                                    }
+                                    synthClickPending = false;
+                                    pendingDrag = false;
+                                    if (isDragging) {
+                                        isDragging = false;
+                                        conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_LEFT);
+                                    }
+                                    return true;
+
+                                default:
+                                    break;
+                            }
+
                             if (!pointerSwiping) {
                                 pointerSwiping = true;
                                 // A two-finger swipe is a scroll, never a drag: cancel any
@@ -3082,10 +3112,25 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                                 handleTouchInput(event, trackpadContextMap, false, prefConfig.trackpadSwapAxis, MotionEvent.ACTION_POINTER_DOWN, 1, 2);
                             }
                             return handleTouchInput(event, trackpadContextMap, false, prefConfig.trackpadSwapAxis, MotionEvent.ACTION_MOVE, 1, 2);
-                        } else if (pointerSwiping && eventAction == MotionEvent.ACTION_UP) {
+                        } else if (pointerSwiping && (eventAction == MotionEvent.ACTION_UP
+                                || eventAction == MotionEvent.ACTION_CANCEL)) {
                             pointerSwiping = false;
                             synthClickPending = false;
                             handleTouchInput(event, trackpadContextMap, false, prefConfig.trackpadSwapAxis, MotionEvent.ACTION_POINTER_UP, 1, 2);
+                            return true;
+                        }
+
+                        // With a real hovering pointer (local-cursor mode) the cursor
+                        // crosses the view boundary constantly, and twice around every
+                        // synthesized gesture. The switch below folds HOVER_EXIT in with
+                        // ACTION_DOWN and HOVER_ENTER in with ACTION_UP, which is meant
+                        // for devices with no hover support: here it armed the
+                        // press-and-hold drag timer on every scroll, and the next hover
+                        // move fired it, pressing the left button down.
+                        if (eventSource == InputDevice.SOURCE_MOUSE
+                                && (eventAction == MotionEvent.ACTION_HOVER_ENTER
+                                    || eventAction == MotionEvent.ACTION_HOVER_EXIT)) {
+                            updateMousePosition(view, event);
                             return true;
                         }
 
