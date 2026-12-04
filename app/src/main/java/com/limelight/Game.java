@@ -813,6 +813,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         InputManager inputManager = (InputManager) getSystemService(Context.INPUT_SERVICE);
         inputManager.registerInputDeviceListener(keyboardTranslator, null);
 
+        // TEMP: confirms which build is installed while testing pinch
+        Toast.makeText(this, "Diana build 62", Toast.LENGTH_SHORT).show();
+
         // Initialize trackpad contexts
         for (int i = 0; i < trackpadContextMap.length; i++) {
             trackpadContextMap[i] = new TrackpadContext(conn, i, prefConfig);
@@ -2790,6 +2793,24 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         int eventSource = event.getSource();
         int deviceSources = event.getDevice() != null ? event.getDevice().getSources() : 0;
+
+        // Touchpad pinch gestures are reported as a classified motion event carrying a
+        // scale factor. Which path they arrive on depends on whether the pointer is
+        // captured, so check here, before any source branching, rather than only in the
+        // mouse branch. Touchscreen events are excluded: a pinch on the tablet screen is
+        // passed through to the host as touch and must not be hijacked.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && (eventSource & InputDevice.SOURCE_TOUCHSCREEN) != InputDevice.SOURCE_TOUCHSCREEN
+                && event.getClassification() == MotionEvent.CLASSIFICATION_PINCH) {
+            float pinchScale = event.getAxisValue(MotionEvent.AXIS_GESTURE_PINCH_SCALE_FACTOR);
+            if (TrackpadContext.handleGesturePinch(conn, pinchScale)) {
+                // TEMP: confirm once per session that pinch gestures reach the app at all
+                Toast.makeText(this, "Pinch gesture detected (src=" + eventSource + ")",
+                        Toast.LENGTH_LONG).show();
+            }
+            return true;
+        }
+
         if ((eventSource & InputDevice.SOURCE_CLASS_JOYSTICK) != 0) {
             if (controllerHandler.handleMotionEvent(event)) {
                 return true;
